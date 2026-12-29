@@ -1,4 +1,4 @@
-name: Build Mac Silicon Plugin
+name: Build Stutter Lab macOS Installer
 
 on:
   push:
@@ -7,13 +7,25 @@ on:
 jobs:
   build:
     runs-on: macos-15
-
     steps:
-      - name: Download project
+      - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Configure
-        run: cmake -B build -S . -DCMAKE_OSX_ARCHITECTURES=arm64
+      - name: Configure universal-ready Apple Silicon build
+        run: cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
 
       - name: Build VST3
-        run: cmake --build build --config Release
+        run: cmake --build build --config Release --parallel 2
+
+      - name: Create macOS installer package
+        run: |
+          mkdir -p pkgroot/Library/Audio/Plug-Ins/VST3
+          ditto "build/VocalStutterReverse_artefacts/Release/VST3/Vocal Stutter Reverse.vst3" "pkgroot/Library/Audio/Plug-Ins/VST3/Vocal Stutter Reverse.vst3"
+          pkgbuild --root pkgroot --identifier com.lessobeats.stutterlab.vst3 --version 1.0.0 --install-location / "Stutter-Lab-macOS-Installer.pkg"
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stutter-Lab-macOS-Installer
+          path: Stutter-Lab-macOS-Installer.pkg
+          if-no-files-found: error
