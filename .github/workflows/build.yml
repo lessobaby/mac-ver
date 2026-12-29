@@ -1,1 +1,19 @@
+name: Build Mac Silicon Plugin
 
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -S . -DCMAKE_OSX_ARCHITECTURES=arm64
+
+      - name: Build VST3
+        run: cmake --build build --config Release
